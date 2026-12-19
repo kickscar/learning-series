@@ -1,6 +1,6 @@
 # 03 Compute - Compute Engine / [실습] Gallery: Compute Engine 기본 배포
 
-Gallery Spring Boot 앱을 Compute Engine VM에 최초 배포한다. Startup Script로 JDK 설치와 앱 실행을 자동화하고, GCE Metadata Server에서 인스턴스 이름을 조회해 앱에 주입한다.
+Gallery Spring Boot 앱을 Compute Engine VM에 최초 배포한다. Startup Script로 JDK 설치와 앱 실행을 자동화한다. 앱은 VM의 hostname(GCE 인스턴스 이름)을 화면 Footer에 표시한다.
 
 ## 구성
 

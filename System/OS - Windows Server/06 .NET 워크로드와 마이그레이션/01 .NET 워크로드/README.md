@@ -12,7 +12,7 @@
 
 ## Examples
 
-- `lab01` → Hosting Bundle 설치(런타임+ANCM) → 게시 산출물 배치(`C:\inetpub\gallery`) → **수동 실행 검증**(`dotnet gallery.dll` → Kestrel :5000, 200) → `New-WebAppPool`(No Managed Code)+`icacls`(앱풀 ID) → `New-Website`(8080) → 이벤트 뷰어로 로그 확인. Linux의 systemd 서비스 배포 흐름과 같은 뼈대
+- `lab01` → Hosting Bundle 설치(런타임+ANCM) → 게시 산출물 배치(`C:\inetpub\gallery`) → **수동 실행 검증**(`dotnet gallery.dll` → Kestrel :8080, 200) → `New-WebAppPool`(No Managed Code)+`icacls`(앱풀 ID) → `New-Website`(8080) → 이벤트 뷰어로 로그 확인. Linux의 systemd 서비스 배포 흐름과 같은 뼈대
 
 ## Reference
 
