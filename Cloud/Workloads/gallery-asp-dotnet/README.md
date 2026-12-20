@@ -10,10 +10,10 @@
 
 | 구분 | 사용 | Spring Boot 대응 |
 |------|------|------------------|
-| Runtime | **.NET 8** | Java 21 |
+| Runtime | **.NET 10** (LTS) | Java 21 |
 | Web | ASP.NET Core **MVC** + **Razor** 뷰 | Spring MVC + Thymeleaf |
 | 내장 웹서버 | **Kestrel** | 내장 Tomcat |
-| 영속성 | **EF Core** (SQLite 기본 / MariaDB via Pomelo) | MyBatis (H2 기본 / MariaDB) |
+| 영속성 | **Dapper** + ADO.NET (SQLite 기본 / MariaDB via MySqlConnector) | MyBatis (H2 기본 / MariaDB) |
 | 스토리지 | Local(기본) / **Azure Blob** | Local / S3 |
 | 인스턴스 ID | **Azure IMDS** | EC2 Metadata |
 | 헬스체크 | `/health` (Health Checks) | actuator `/actuator/health` |
@@ -25,14 +25,14 @@
 
 ## 사전 요구 사항
 
-- **.NET 8 SDK** ([dotnet.microsoft.com/download](https://dotnet.microsoft.com/download/dotnet/8.0))
+- **.NET 10 SDK** ([dotnet.microsoft.com/download](https://dotnet.microsoft.com/download/dotnet/10.0))
   - 크로스 플랫폼이다. **Windows·Linux·macOS 모두**에서 빌드·실행된다
 - (선택) MariaDB — 메타데이터를 MariaDB에 둘 때
 - (선택) Azure Storage 계정 — 업로드를 Azure Blob에 둘 때
 
 확인:
 ```bash
-dotnet --version    # 8.0.x
+dotnet --version    # 10.0.x
 ```
 
 ---
@@ -46,11 +46,11 @@ gallery-asp-dotnet/
 ├── appsettings*.json           설정 (application.yaml 대응)
 ├── Controllers/ItemController  GET / · POST /new · GET /{id}/delete
 ├── Services/ItemService
-├── Repositories/ItemRepository (EF Core, item.xml 매퍼 대응)
-├── Data/GalleryDbContext       테이블/컬럼 매핑 (schema.sql 대응)
+├── Repositories/ItemRepository (Dapper SQL, item.xml 매퍼 대응)
+├── Data/DbConnectionFactory    Provider별 DB 연결 생성 · 스키마 초기화 (schema.sql 대응)
 ├── Domain/Item                 id · url · comment
 ├── Storage/                    IImageStorage · LocalImageStorage · AzureBlobImageStorage
-├── Runtime/AzureInstanceIdentity  Azure IMDS
+├── Runtime/IInstanceIdentity · AzureInstanceIdentity  인스턴스 식별
 ├── Views/Item/Index.cshtml     Razor 뷰 (Thymeleaf index.html 대응)
 └── wwwroot/assets/             css·js·images·photos (Spring Boot에서 그대로 복사)
 ```
@@ -106,7 +106,7 @@ curl http://localhost:8080/health     # Healthy
 curl http://localhost:8080/           # 갤러리 HTML
 ```
 
-브라우저에서 `http://localhost:8080` → "이미지 올리기"로 업로드. `wwwroot/assets/photos/`의 샘플 이미지(im1~15.jpg)로 테스트하면 된다.
+브라우저에서 `http://localhost:8080` → "이미지 올리기"로 업로드. `wwwroot/assets/photos/`의 샘플 이미지(`gallery-01.svg` ~ `gallery-06.svg`)로 테스트하면 된다.
 
 > **Linux/macOS에서도 그대로 돈다.** .NET은 크로스 플랫폼이라 `dotnet run` 한 번이면 된다. Java의 `java -jar`와 같은 감각이다.
 
@@ -135,8 +135,8 @@ Windows Server에서 IIS + ASP.NET Core Module(ANCM)로 호스팅한다. Kestrel
 Install-WindowsFeature Web-Server -IncludeManagementTools
 
 # ASP.NET Core Hosting Bundle 설치 (.NET Runtime + ANCM)
-#   https://dotnet.microsoft.com/download/dotnet/8.0 → "Hosting Bundle"
-.\dotnet-hosting-8.0-win.exe /quiet
+#   https://dotnet.microsoft.com/download/dotnet/10.0 → "Hosting Bundle"
+.\dotnet-hosting-10.0-win.exe /quiet
 
 # ANCM 모듈 반영을 위해 IIS 재시작
 net stop was /y; net start w3svc
@@ -218,7 +218,7 @@ Invoke-WebRequest http://localhost:8080/health -UseBasicParsing | Select-Object 
 |-------------|--------------|
 | `@Controller` `ItemController` | `Controller` `ItemController` |
 | `@Service` `ItemService` | `ItemService` (DI 등록) |
-| MyBatis `ItemRepository` + `item.xml` | EF Core `ItemRepository` + `GalleryDbContext` |
+| MyBatis `ItemRepository` + `item.xml` | Dapper `ItemRepository` + `DbConnectionFactory` |
 | Thymeleaf `index.html` | Razor `Index.cshtml` |
 | `ImageStorage` / `LocalImageStorage` / `S3ImageStorage` | `IImageStorage` / `LocalImageStorage` / `AzureBlobImageStorage` |
 | `application.yaml` (dev/prod) | `appsettings.json` (Development/Production) |

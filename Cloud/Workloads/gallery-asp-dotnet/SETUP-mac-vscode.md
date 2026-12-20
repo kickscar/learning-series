@@ -6,10 +6,10 @@ Mac(Apple Silicon/Intel)에서 VSCode로 이 프로젝트를 빌드·실행하�
 
 ---
 
-## 1. .NET 8 SDK 설치
+## 1. .NET 10 SDK 설치
 
 **방법 A — 공식 설치 프로그램(권장)**
-[dotnet.microsoft.com/download/dotnet/8.0](https://dotnet.microsoft.com/download/dotnet/8.0) → **SDK 8.0.x** → macOS **Arm64**(Apple Silicon) 또는 **x64**(Intel) `.pkg` 설치.
+[dotnet.microsoft.com/download/dotnet/10.0](https://dotnet.microsoft.com/download/dotnet/10.0) → **SDK 10.0.x** → macOS **Arm64**(Apple Silicon) 또는 **x64**(Intel) `.pkg` 설치.
 
 **방법 B — Homebrew**
 ```bash
@@ -18,8 +18,8 @@ brew install --cask dotnet-sdk
 
 **확인**
 ```bash
-dotnet --version          # 8.0.x
-dotnet --list-sdks        # 8.0.x 포함 확인
+dotnet --version          # 10.0.x
+dotnet --list-sdks        # 10.0.x 포함 확인
 ```
 `dotnet`이 안 잡히면 새 터미널을 열거나 `~/.zshrc`에 PATH(`/usr/local/share/dotnet` 또는 `/opt/homebrew/...`)를 추가한다.
 
@@ -49,7 +49,7 @@ code .            # VSCode로 폴더 열기
 dotnet restore    # NuGet 패키지 복원 (Maven: dependency resolve)
 dotnet build      # 컴파일 (Maven: compile)
 ```
-- 첫 `restore`/`build`는 EF Core·Pomelo·Azure.Blobs 패키지를 NuGet에서 내려받아 시간이 걸린다
+- 첫 `restore`/`build`는 Dapper · Microsoft.Data.Sqlite · MySqlConnector · Azure.Storage.Blobs 패키지를 NuGet에서 내려받아 시간이 걸린다
 - `Build succeeded` 가 뜨면 성공. 경고/오류가 나면 그 메시지를 그대로 캡처해 질문하면 된다
 
 > 대응: `dotnet restore` = Maven 의존성 다운로드, `dotnet build` = `mvn compile`.
@@ -79,7 +79,7 @@ curl http://localhost:8080/health          # Healthy
 curl -s http://localhost:8080/ | head       # 갤러리 HTML
 ```
 
-브라우저에서 `http://localhost:8080` → **이미지 올리기**로 업로드. 테스트 이미지는 `wwwroot/assets/photos/im1.jpg` 등을 쓰면 된다.
+브라우저에서 `http://localhost:8080` → **이미지 올리기**로 업로드. 테스트 이미지는 `wwwroot/assets/photos/gallery-01.svg` 등을 쓰면 된다.
 
 확인 포인트:
 - 실행 시 `gallery.db`(SQLite)와 `uploads/` 폴더가 자동 생성되는가
@@ -124,10 +124,10 @@ dotnet watch run    # 코드 저장 시 자동 재빌드·재시작 (Spring DevT
 | 증상 | 확인 |
 |------|------|
 | `dotnet: command not found` | 새 터미널/PATH. `dotnet --list-sdks` |
-| SDK 버전 불일치 | 8.0.x 설치 여부. `global.json`은 이 프로젝트에 없음 |
+| SDK 버전 불일치 | 10.0.x 설치 여부. `global.json`은 이 프로젝트에 없음 |
 | `restore` 실패(NuGet) | 네트워크/프록시. `dotnet nuget locals all --clear` 후 재시도 |
 | 포트 8080 사용 중 | `ASPNETCORE_URLS=http://localhost:5080 dotnet run` 로 변경 |
-| SQLite 관련 오류 | Apple Silicon에서도 EF Core SQLite 정상. `bin`/`obj` 지우고 재빌드(`dotnet clean`) |
+| SQLite 관련 오류 | Apple Silicon에서도 Microsoft.Data.Sqlite 정상. `bin`/`obj` 지우고 재빌드(`dotnet clean`) |
 | MariaDB 연결 실패 | `Database:Provider=mariadb`일 때만. MariaDB 미기동이면 기본(SQLite)로 실행 |
 | `Access denied for user 'gallery'@...`(MySql)인데 SQLite로 원함 | `dotnet run`이 Production으로 떠서 MariaDB를 시도한 것. `Properties/launchSettings.json`(Development) 있는지 확인, 셸에 `ASPNETCORE_ENVIRONMENT`가 export돼 있으면 `unset`. 기본은 SQLite |
 
