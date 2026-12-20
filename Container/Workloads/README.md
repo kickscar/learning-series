@@ -27,8 +27,7 @@
 |--------|----------|
 | **Container Fundamentals** | 연결 없음. 컨테이너 기술 본질을 다루며 애플리케이션 실습을 하지 않는다 |
 | **Docker Core** | **gallery-spring-boot가 메인 실습 대상이다.** 이미지 빌드에서 시작해 Compose 구성까지 챕터마다 확장하고, 완성 이미지를 `dkrcore/gallery:1.0` · `2.0` 으로 게시한다. 두 번째 서비스는 MariaDB다 |
-| **Kubernetes Fundamentals** | 연결 없음. 클러스터 구축을 다루며 워크로드 실습은 Kubernetes Core가 담당한다 |
-| **Kubernetes Core** | **Docker Core가 게시한 이미지를 클러스터에 배포한다.** Deployment에서 시작해 Service·스토리지·설정 분리·보안·Helm까지 확장한다. 이미지를 다시 빌드하지 않는다 |
+| **Kubernetes Core** | **Docker Core가 게시한 이미지를 직접 구축한 클러스터에 배포한다.** Pod와 Deployment에서 시작해 Service·스토리지·설정 분리·보안·Helm까지 확장한다. 이미지를 다시 빌드하지 않는다 |
 | **Cloud Native** | `dkrcore/gallery:2.0` 을 출발점으로 서비스 아키텍처 구현의 대상으로 사용한다 |
 
 ### 계층 간 연결
