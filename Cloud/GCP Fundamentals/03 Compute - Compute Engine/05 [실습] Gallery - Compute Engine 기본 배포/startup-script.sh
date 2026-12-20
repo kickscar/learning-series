@@ -31,11 +31,7 @@ apt-get install -y temurin-21-jre
 mkdir -p $APP_DIR
 gsutil cp gs://$BUCKET_NAME/gallery.jar $APP_DIR/gallery.jar
 
-# ── 3. GCE 인스턴스 이름 조회 ───────────────────────────────────────────────
-INSTANCE_ID=$(curl -sf -H "Metadata-Flavor: Google" \
-  http://metadata.google.internal/computeMetadata/v1/instance/name || echo "gallery-vm")
-
-# ── 4. systemd 서비스 등록 및 시작 ─────────────────────────────────────────
+# ── 3. systemd 서비스 등록 및 시작 ─────────────────────────────────────────
 cat > /etc/systemd/system/gallery.service << EOF
 [Unit]
 Description=Gallery Spring Boot App
@@ -44,7 +40,7 @@ After=network.target
 [Service]
 Type=simple
 WorkingDirectory=$APP_DIR
-ExecStart=/usr/bin/java -jar $APP_DIR/gallery.jar --app.runtime.instance-id=$INSTANCE_ID
+ExecStart=/usr/bin/java -jar $APP_DIR/gallery.jar
 Restart=on-failure
 StandardOutput=append:$LOG_FILE
 StandardError=append:$LOG_FILE
