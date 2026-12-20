@@ -38,11 +38,11 @@ Kubernetes도 마찬가지다. 사실상 표준 오케스트레이터가 됐지�
 | 격리 | namespace가 무엇을 어떻게 분리하는가 | 격리 수준을 선택하고 권한을 줄인다 |
 | 실행 | `docker run` 이 런타임까지 도달하는 경로 | `docker run` 옵션으로 실행 조건을 정한다 |
 
-| 대상 | Kubernetes Fundamentals | Kubernetes Core |
-|------|------------------------|-----------------|
-| 인증·인가 | 인증 체인 전체, 사용자 인증서 발급 | 워크로드의 ServiceAccount와 최소 권한 |
-| Pod Security | PSA admission 메커니즘 | `securityContext` 작성과 PSA 적용 |
-| 트러블슈팅 | 컴포넌트 레벨 | 워크로드 레벨 |
+| 대상 | Kubernetes Core | Cloud Native |
+|------|-----------------|--------------|
+| Helm·Kustomize | Chart를 작성하고 overlay를 설계한다 | 제공된 Chart로 서비스를 배포한다 |
+| 배포 전략 | 카나리 배포가 동작하는 방식을 확인한다 | 서비스의 릴리스 전략을 선택하고 운영한다 |
+| 관측 | 로그·이벤트·메트릭으로 클러스터와 워크로드를 진단한다 | 서비스를 계측하고 분산 추적과 SLO로 관찰한다 |
 
 ---
 
@@ -71,17 +71,11 @@ Docker Core → Container Fundamentals    "그래서 그랬구나"
 
 사용법으로 시작해 원리가 궁금해지는 경로와, 원리를 먼저 잡고 도구로 내려오는 경로가 모두 성립한다.
 
-### Layer 2a — Kubernetes Fundamentals
+### Layer 2 — Kubernetes Core
 
-kubeadm을 렌즈로 클러스터의 본질을 다룬다. Control Plane 컴포넌트, PKI와 인증 체계, CNI, etcd, API Server의 인증·인가·Admission — 관리형 Kubernetes가 대행하는 영역을 직접 세워보고 만진다. Layer 0이 Docker를 렌즈로 컨테이너 본질을 보는 것과 같은 구조다.
+클러스터를 직접 구축하고, 같은 클러스터 위에서 애플리케이션을 배포하고 운영한다. kubeadm으로 Control Plane을 기동하고 노드를 조인한 뒤, 워크로드·네트워킹·스토리지·보안·패키징을 차례로 다루고 클러스터 운영으로 마무리한다.
 
-**이해의 깊이이면서 동시에 별도의 실무 능력이다.** 관리형 Kubernetes만 쓴다면 선택이지만, 클러스터를 직접 구축하거나 컴포넌트 레벨 장애를 진단해야 하는 자리에서는 선택이 아니다.
-
-### Layer 2b — Kubernetes Core
-
-클러스터 위에서 애플리케이션을 설계·배포·운영·보안한다. 클러스터의 출처와 무관한 공통 운영 영역을 다룬다. **클러스터 구축은 다루지 않는다.**
-
-Layer 2a와 **상호 필수 선행이 아니다.** 클러스터를 만드는 쪽과 쓰는 쪽으로 나뉘며 어느 쪽을 먼저 학습해도 된다.
+**kubeadm은 목적이 아니라 수단이다.** 관리형 Kubernetes에서도 인증서, 인가, etcd, 스케줄러는 그대로 동작한다. 사용자에게 노출되지 않을 뿐이다. 클러스터를 직접 구축해 보면 장애가 클러스터 구성 요소에서 발생했는지 워크로드에서 발생했는지 구분할 수 있다.
 
 ### Layer 3 — Cloud Native
 
@@ -99,9 +93,8 @@ Layer 2a와 **상호 필수 선행이 아니다.** 클러스터를 만드는 쪽
 |------|------|
 | 컨테이너로 애플리케이션을 만들고 배포한다 | **Docker Core** |
 | 컨테이너 기술 자체를 이해한다 | **Container Fundamentals** → Docker Core |
-| 관리형 Kubernetes 위에 서비스를 올린다 | Docker Core → **Kubernetes Core** |
-| 클러스터를 직접 구축하고 운영한다 | Docker Core → **Kubernetes Fundamentals** → Kubernetes Core |
-| 서비스 아키텍처를 설계한다 | Docker Core → Kubernetes Core → **Cloud Native** |
+| 클러스터를 직접 구축하고 그 위에서 애플리케이션을 운영한다 | Docker Core → **Kubernetes Core** |
+| 관리형 Kubernetes 위에서 서비스를 설계하고 운영한다 | Docker Core → Kubernetes Core → **Cloud Native** |
 
 **Docker Core는 Kubernetes Core의 선행 과정이다.** 그 외의 순서는 목표에 따라 선택한다.
 
@@ -120,8 +113,7 @@ Learning Series/
     ├── README.md
     ├── Container Fundamentals/      Layer 0
     ├── Docker Core/                 Layer 1
-    ├── Kubernetes Fundamentals/     Layer 2a
-    ├── Kubernetes Core/             Layer 2b
+    ├── Kubernetes Core/             Layer 2
     ├── Cloud Native/                Layer 3
     └── Workloads/                   공용 실습 앱
 ```
@@ -142,7 +134,7 @@ Learning Series/
 
 작동 원리를 서술할 때는 **문장의 주어가 사용자 또는 Docker 명령인 범위까지만** 다룬다. 주어가 커널·런타임·데몬 내부이면 Container Fundamentals가 담당한다.
 
-- 컨테이너 실행과 생명주기 — 실행 옵션, 상태, 재시작 정책, 관찰과 디버깅, 리소스 제한
+- 컨테이너 실행과 생명주기 — 실행과 상태 관리, 로그·파일·삭제 관리, 관찰과 디버깅, 재시작 정책, 리소스 제한
 - 이미지와 레지스트리 — 레이어, 참조와 태그, 관리, 멀티 플랫폼 이미지
 - Dockerfile과 빌드 — 명령어 체계, `CMD`·`ENTRYPOINT`, 빌드 캐시
 - 빌드 최적화 — 멀티스테이지, 베이스 선택, BuildKit 마운트, 멀티 플랫폼 빌드
@@ -153,34 +145,22 @@ Learning Series/
 - 프로덕션과 보안 — 권한 축소, 비밀 취급, 취약점 점검, 운영 구성
 - 다루지 않는 것: Container 기술 본질(Fundamentals 담당), Orchestration, CI 파이프라인 구성
 
-### Layer 2a — Kubernetes Fundamentals
+### Layer 2 — Kubernetes Core
 
-**공통 원칙:** kubeadm을 렌즈로 클러스터 본질을 이해한다. kubeadm이 목적이 아니라 수단이다. 관리형 Kubernetes가 대행하는 것은 사라진 것이 아니라 추상화된 것이다.
+**공통 원칙:** 클러스터를 한 번 구축하고 시리즈 끝까지 같은 클러스터를 사용한다. Docker Core를 알고 있다고 가정한다.
 
-- 클러스터 구조 — Control Plane 컴포넌트, Node 컴포넌트, static pod
-- kubeadm으로 클러스터 구축 — PKI, kubeconfig, 부트스트랩 전 과정
-- 노드 조인 — Bootstrap Token, TLS Bootstrapping, CSR
-- CNI — Pod 네트워크 모델, 설치, 인터페이스 바인딩
-- etcd — 상태 저장, 백업·복구, 장애 시나리오
-- API Server — 인증 → 인가(RBAC) → Admission
-- 클러스터 운용 — 인증서 갱신, 업그레이드, 노드 유지보수, 컴포넌트 트러블슈팅
-- 관리형 Kubernetes가 추상화한 내부 구조 — EKS·AKS·GKE 대조
-- 실습 환경: VM 3대 (VirtualBox + Rocky Linux)
-- 다루지 않는 것: 워크로드 운용(Layer 2b 담당), 애플리케이션 실습, 런타임·공급망 보안 심화
-
-### Layer 2b — Kubernetes Core
-
-**공통 원칙:** 클러스터는 있다. 그 위에서 애플리케이션을 설계·배포·운영·보안한다. Docker Core를 알고 있다고 가정한다.
-
+- 클러스터 구축 — Control Plane과 Node의 구성 요소, kubeadm, PKI와 kubeconfig, 노드 조인, CNI
 - 워크로드 — Pod, 컨트롤러, 스케줄링과 가용성
 - 네트워킹 — Service, Gateway API, NetworkPolicy
 - 스토리지 — PV·PVC·StorageClass, 상태 저장 워크로드
-- 설정과 격리 — Namespace, ResourceQuota·LimitRange, ConfigMap·Secret, CRD 사용
-- 보안 — ServiceAccount, RBAC, `securityContext`, Pod Security Standards
+- 설정과 격리 — Namespace, 리소스 할당량, ConfigMap·Secret, CRD 사용
+- 접근 제어와 보안 — 인증·인가(RBAC)·Admission, ServiceAccount, `securityContext`, Pod Security Standards
 - 배포와 패키징 — **Helm Chart 작성**, Kustomize overlay 설계, 배포 전략
-- 관측과 트러블슈팅 — 로그·이벤트·메트릭, HPA, 워크로드 진단
-- 실습 환경: 멀티노드 클러스터 (kind 또는 Layer 2a에서 구축한 kubeadm 클러스터)
-- 다루지 않는 것: 클러스터 구축·Control Plane 내부(Layer 2a 담당), 서비스 아키텍처 설계(Layer 3 담당)
+- 관측과 트러블슈팅 — 로그·이벤트·메트릭, HPA, 워크로드와 클러스터 구성 요소 진단
+- 클러스터 운영 — etcd 백업·복구, 노드 유지보수, 인증서 갱신, 업그레이드
+- 관리형 Kubernetes가 추상화한 내부 구조 — EKS·AKS·GKE 대조
+- 실습 환경: 로컬 VM 3대 (VirtualBox + Vagrant, Rocky Linux). 로컬 VM을 사용할 수 없으면 클라우드 VM으로 대체한다
+- 다루지 않는 것: 서비스 아키텍처 설계·GitOps 운영·서비스 메시(Layer 3 담당), 런타임·공급망 보안 심화
 
 ### Layer 3 — Cloud Native
 
@@ -193,7 +173,7 @@ Learning Series/
 - 릴리스 운영 — CI/CD, GitOps, 릴리스 전략의 선택과 운영
 - 관찰가능성 — 서비스 계측, 분산 추적, SLO
 - 실행 기반: EKS·AKS·GKE (수단으로만)
-- 다루지 않는 것: K8s 리소스 사용법·Helm Chart 작성·Kustomize 설계(Layer 2b 담당), 클러스터 구축(Layer 2a 담당), 클라우드 인프라 설계(Cloud Series 담당)
+- 다루지 않는 것: K8s 리소스 사용법·Helm Chart 작성·Kustomize 설계·클러스터 구축(Layer 2 담당), 클라우드 인프라 설계(Cloud Series 담당)
 
 ---
 
@@ -230,15 +210,15 @@ Cloud Native       서비스로 설계한다       아키텍처·릴리스·관�
 → Docker Core 담당. Container Fundamentals에서는 사용법이 아닌 작동 원리에 집중.
 
 **클러스터 구축·Control Plane 내부 (kubeadm, etcd, CNI 설치, 인증서, Admission 플래그)**
-→ Kubernetes Fundamentals 담당. Kubernetes Core는 클러스터가 있다고 전제한다.
+→ Kubernetes Core 담당. Cloud Native는 관리형 클러스터를 최소 절차로 생성해 사용한다.
 
 **Orchestration 메커니즘**
 → Kubernetes Core 담당. Cloud Native에서는 알고 있다고 가정하고 설명 없이 사용.
 
-**같은 이름이 Fundamentals와 Core 양쪽에 나오는 주제**
+**같은 이름이 Container Fundamentals와 Docker Core 양쪽에 나오는 주제**
 → **주어로 가른다.** 「시리즈 구성 원칙」의 대조표를 따른다.
 
-**같은 도구가 Layer 2b와 Layer 3에 모두 나올 때 (Helm·Kustomize·배포 전략·관측)**
+**같은 도구가 Layer 2와 Layer 3에 모두 나올 때 (Helm·Kustomize·배포 전략·관측)**
 → **역할로 가른다.** 플랫폼으로 **제공**하는 쪽이면 Kubernetes Core, 제공받아 **서비스를 얹는** 쪽이면 Cloud Native. 예를 들어 Helm Chart를 작성해 제공하는 것은 Core, 그 차트로 자기 서비스를 배포하는 것은 Cloud Native다.
 
 **인프라 설계 전략 (멀티클러스터, 네트워크 설계 등)**
