@@ -1,6 +1,8 @@
 # Gallery (Spring Boot)
 
-이미지를 업로드하고 목록에서 보거나 삭제할 수 있는 간단한 웹 갤러리 애플리케이션이다. 업로드 파일은 **로컬 디스크**, **Amazon S3**, 또는 **Azure Blob Storage**에 저장하도록 선택할 수 있다.
+이미지를 업로드하고 목록에서 보거나 삭제할 수 있는 간단한 웹 갤러리 애플리케이션이다. 업로드 파일은 **로컬 디스크** 또는 **Amazon S3**에 저장하도록 선택할 수 있다.
+
+> 이 사본은 Gallery **container 에디션**이다(`Workloads/gallery/EDITIONS.md`). 컨테이너 실행 기반에 필요한 것만 담는다: 표준 출력(JSON) 로그, 환경 변수 설정, Probe, 비root 실행, Prometheus 메트릭. Azure Blob · NCP Object 저장소와 파일 로그(`logfile` 프로필)는 host 에디션(`Cloud/Workloads/gallery-spring-boot`)에 있다.
 
 ---
 
@@ -9,7 +11,8 @@
 - 갤러리 목록 조회
 - 이미지 파일 업로드(선택적으로 코멘트 입력)
 - 항목 삭제(저장소의 파일과 DB 레코드 정리)
-- 로컬 / Amazon S3 / Azure Blob 스토리지 전환(`app.storage.type`)
+- 로컬 / Amazon S3 스토리지 전환(`app.storage.type`)
+- Prometheus 메트릭(`/actuator/prometheus`)
 
 ---
 
@@ -21,7 +24,8 @@
 | Framework | Spring Boot 3.5.x |
 | View | Thymeleaf |
 | Persistence | MyBatis, H2(기본), MariaDB JDBC 포함 |
-| Cloud SDK | AWS SDK v2 (S3), Azure SDK (Blob Storage, Identity) — 선택 시 |
+| Cloud SDK | AWS SDK v2 (S3) — 선택 시 |
+| Metrics | Micrometer (Prometheus) |
 | Build | Maven |
 
 ---
@@ -30,7 +34,6 @@
 
 - JDK 21
 - (S3 사용 시) AWS 자격 증명 및 버킷 — SDK 기본 제공 체인(환경 변수, 프로파일 등)을 사용한다.
-- (Azure Blob 사용 시) Storage Account·컨테이너 및 자격 증명 — `DefaultAzureCredential` 기본 체인(Managed Identity, 환경 변수 등)을 사용한다.
 
 ---
 
@@ -92,12 +95,10 @@ mvnw.cmd spring-boot:run
 |--------------------------------|------|
 | `spring.profiles.active`       | 활성 프로파일. **기본(default)은 `dev`** 이며, 별도로 넘기지 않아도 된다. `prod` 를 쓸 때만 명시한다. |
 | `spring.datasource.*`          | DB 연결. 기본은 인메모리 H2(MySQL 모드). MariaDB 등으로 교체 가능하다. |
-| `app.storage.type`             | `local`, `s3`, 또는 `azure-blob` |
+| `app.storage.type`             | `local` 또는 `s3` |
 | `app.storage.local.path`       | 로컬 저장 디렉터리 (상대 경로는 프로세스 작업 디렉터리 기준). **기본값은 `uploads`** (`application.yaml` 의 default 프로파일과 동일) |
 | `app.storage.local.url.prefix` | 브라우저에서 접근하는 업로드 파일 URL prefix |
 | `app.storage.s3.bucket`        | S3 버킷 이름 (`app.storage.type=s3` 일 때) |
-| `app.storage.blob.account`     | Storage Account 이름 (`app.storage.type=azure-blob` 일 때). 환경변수 `AZURE_STORAGE_ACCOUNT` 로도 주입 |
-| `app.storage.blob.container`   | Blob 컨테이너 이름 (`app.storage.type=azure-blob` 일 때) |
 
 ---
 
@@ -118,7 +119,7 @@ mvnw.cmd spring-boot:run
 | 구분 | `dev` (default) | `prod` |
 |------|--------|--------|
 | **HTTP 포트** | `8080` (`application.yaml` 의 `server.port`) | `8080` (동일. 프로파일과 무관하게 **8080 고정**) |
-| **로깅** | 기본 콘솔 패턴 (`application.yaml` 의 `logging`) | `logback-prod.xml` 사용. JSON 구조화 로그를 표준 출력으로 내보낸다. 파일 로그(`./gallery-logs/`)는 `logfile` 프로필을 함께 활성화할 때만 쓴다 (`SPRING_PROFILES_ACTIVE=prod,logfile`) |
+| **로깅** | 기본 콘솔 패턴 (`application.yaml` 의 `logging`) | `logback-prod.xml` 사용. JSON 구조화 로그를 표준 출력으로 내보낸다 |
 | **기타** | Thymeleaf 캐시 끔, DevTools(핫 리로드 등) 사용 | Thymeleaf 캐시 켬, `logging.ops.level` 등 운영용 레벨 |
 
 포트를 바꾸려면 실행 시 **`--server.port=...`** 또는 환경 변수 **`SERVER_PORT`** 로 덮어쓸 수 있다. 기본 구성은 **항상 8080** 이다.
@@ -135,9 +136,8 @@ Spring Boot 는 **`--속성=값`** 으로 설정을 덮어쓴다. 비밀번호 �
 |------------------|-------------------------------------------------------------------------------------|
 | 프로파일             | `prod` 를 쓸 때만 `--spring.profiles.active=prod` (기본 `dev` 는 생략 가능) |
 | 포트               | 기본 `8080`. 다른 포트는 `--server.port=9090` 등 (선택) |
-| 스토리지             | `--app.storage.type=s3` 또는 `--app.storage.type=azure-blob`                          |
+| 스토리지             | `--app.storage.type=s3`                          |
 | S3 버킷            | `--app.storage.s3.bucket=버킷이름`                                                      |
-| Azure Blob        | `--app.storage.blob.account=계정명` , `--app.storage.blob.container=컨테이너명`             |
 | 외부 DB(MariaDB 등) | `--spring.datasource.url=...` , `--spring.datasource.username=...` , `--spring.datasource.password=...` |
 
 ### 조합 예시
@@ -181,27 +181,15 @@ java -jar target/gallery.jar \
 
 
 
-**5) 프로파일(prod) + 스토리지(Azure Blob) + 포트(8080)**
-
-```bash
-java -jar target/gallery.jar \
---spring.profiles.active=prod \
---app.storage.type=azure-blob \
---app.storage.blob.account=stgallery \
---app.storage.blob.container=gallery
-```
-
-(Azure 자격 증명은 Managed Identity·환경 변수 등 `DefaultAzureCredential` 체인으로 제공한다. 반환되는 이미지 URL이 브라우저에서 바로 열리려면 컨테이너에 익명 읽기가 허용돼야 한다.)
-
 ---
 
 ## Docker: 이미지 빌드와 컨테이너 실행
 
-컨테이너 이미지는 **`Dockerfile`** 의 `ENV` 로 **기본적으로 dev·H2·로컬 스토리지** 를 쓴다(포트는 이미지에서 **8080**). 실행 시 **`-e`** 로 JAR 의 `--속성=값` 과 같은 설정을 덮어쓴다. 비밀번호 등은 명령줄·환경 변수 노출을 피하기 위해 운영에서는 Secret·외부 설정을 권장한다.
+컨테이너 이미지는 **`Dockerfile`** 의 `ENV` 로 **기본적으로 prod·H2·로컬 스토리지** 를 쓴다(포트는 이미지에서 **8080**). 실행 시 **`-e`** 로 JAR 의 `--속성=값` 과 같은 설정을 덮어쓴다. 비밀번호 등은 명령줄·환경 변수 노출을 피하기 위해 운영에서는 Secret·외부 설정을 권장한다.
 
 **로컬 스토리지 경로(컨테이너):** 이미지는 **`WORKDIR`(`/gallery`) 기준 상대 경로 `uploads`** 를 쓴다(`app.storage.local.path` 기본값). 이미지는 컨테이너를 비root 사용자(UID · GID `10001`)로 실행하며, `uploads` 디렉터리를 이 사용자 소유로 미리 만들어 둔다. 업로드를 호스트에 남기려면 **볼륨으로 `/gallery/uploads` 에 마운트**하면 된다 (예: `-v "$(pwd)/gallery-uploads:/gallery/uploads"`).
 
-이미지 빌드에 필요한 빌드 인자는 `Dockerfile` 에 기본값이 있다(`APP_NAME=gallery`, `BUILD_DIR=workspace`). 이미지는 Spring Boot layered jar 를 레이어별로 복사하고 `JarLauncher` 로 실행한다.
+이미지 빌드에 필요한 빌드 인자는 `Dockerfile` 에 기본값이 있다(`APP_NAME=gallery`, `BUILD_DIR=workspace`). 이미지는 Spring Boot jar를 `jarmode=tools` 로 레이어별로 풀어 복사하고 `java -jar app.jar` 로 실행한다.
 
 ### 빌드
 
@@ -221,15 +209,14 @@ docker build -t gallery:local .
 
 | 목적 | 예시 |
 |------|------|
-| 프로파일 | `prod` 를 쓸 때만 `SPRING_PROFILES_ACTIVE=prod` (이미지 기본은 `dev`) |
+| 프로파일 | 이미지 기본은 `prod`. 개발 설정은 `SPRING_PROFILES_ACTIVE=dev` |
 | 포트 | 기본 **8080**. 다른 포트가 필요할 때만 `SERVER_PORT=...` (선택) |
 | 스토리지 | `APP_STORAGE_TYPE=s3` |
 | S3 버킷 | `APP_STORAGE_S3_BUCKET=버킷이름` |
 | 외부 DB(MariaDB 등) | `SPRING_DATASOURCE_URL=...`, `SPRING_DATASOURCE_USERNAME=...`, `SPRING_DATASOURCE_PASSWORD=...` |
-| 파일 로그 (`prod`) | `SPRING_PROFILES_ACTIVE=prod,logfile` (기본은 표준 출력만) |
 | 푸터 버전 표시 | 빌드 때 `--build-arg version=1.0` → `APP_RUNTIME_VERSION`. 비우면 표시하지 않는다 |
 
-헬스 엔드포인트: `/actuator/health`, liveness `/actuator/health/liveness`, readiness `/actuator/health/readiness`.
+헬스 엔드포인트: `/actuator/health`, liveness `/actuator/health/liveness`, readiness `/actuator/health/readiness`. 메트릭: `/actuator/prometheus`.
 
 S3 사용 시 AWS 자격 증명은 **사전 요구 사항** 과 같이 SDK 기본 체인(예: `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_REGION` 등)을 따른다.
 
