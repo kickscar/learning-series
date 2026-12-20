@@ -77,6 +77,5 @@ $ git sparse-checkout set Cloud/Workloads/gallery-spring-boot
 | 파일 | 구분 |
 |------|------|
 | Docker Core `CLAUDE.md` · `.claude/plan/series-hierarchy.md` · `05-build-optimization.md` | 경로 (이미지는 이미 `dkrcore/gallery:1.0 · 2.0` 고정) |
-| Kubernetes Core `06.06` draft · 이관본 · 샘플 | **`2.1` 게시 전 필수**: 실패 시연 태그 `2.1` 을 게시하지 않는 이름(예: `0.0-notfound`)으로 바꾼다 |
 | Cloud Native `.claude/plan/series-hierarchy.md` · `08-gitops-release.md` | 경로 |
 | gallery-eks 저장소 | 반영 진행(container v2.0.0 교체, PR #28) |
